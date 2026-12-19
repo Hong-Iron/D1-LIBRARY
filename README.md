@@ -24,6 +24,6 @@ python3 -m http.server 8803
 그림, 음악, 목소리는 모두 AI로 만들었다. 등장인물과 학교는 지어낸 것이고, 실제 사람의 목소리를 흉내 내지 않았다.
 
 - 그림: Z-Image-Turbo (Apache-2.0), 배경 지우기 BiRefNet (MIT)
-- 음악: ACE-Step 1.5 (MIT)
+- 음악: ACE-Step 1.5 (MIT). 캐릭터송의 마지막 소리 복원은 ScragVAE (MIT)
 - 목소리: Built with Fish Audio (Fish Audio Community License)
 - 글꼴: Jua, Dongle, Hachi Maru Pop, Kiwi Maru (SIL Open Font License)
