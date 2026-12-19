@@ -31,5 +31,6 @@ const Voice = (() => {
   const last = {}, cache = {}; let now = null, on = true;
   return { set on(v) { on = v; if (!v && now) now.pause(); },
     pick(who, kind) { const L = VOICE[who][kind], k = who + kind; let i; do i = Math.floor(Math.random() * L.length); while (L.length > 1 && i === last[k]); last[k] = i; return { who, kind, i, ja: L[i][0], ko: L[i][1] }; },
-    say(v) { if (!on || !v) return; const f = `voice/${v.who}_${v.kind}_${v.i + 1}.mp3`; if (now) { now.pause(); now.currentTime = 0; } const a = now = cache[f] || (cache[f] = new Audio(f)); a.volume = .95; a.play().then(() => Music.duck(a.duration || 1.5)).catch(() => {}); } };
+    say(v) { if (v) this.file(`voice/${v.who}_${v.kind}_${v.i + 1}.mp3`); },
+    file(f) { if (!on) return; if (now) { now.pause(); now.currentTime = 0; } const a = now = cache[f] || (cache[f] = new Audio(f)); a.volume = .95; a.play().then(() => Music.duck(a.duration || 1.5)).catch(() => {}); } };
 })();

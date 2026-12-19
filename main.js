@@ -24,16 +24,16 @@ function drawHud(o = {}) {
   const st = sess && sess.story, r = D.run;
   VN.hud({ time: o.time || (sess ? sess.title : HOURS[r.hour] || '자정'), day: (sess ? sess.title === '자정' : r.on && r.hour >= HOURS.length) && '12.21', place: o.place || (st && sess.title !== '자정' ? CAST[sess.who].place : ''), who: st && sess.who, love: st ? r.love[sess.who] : null, home: title, snd: sound });
 }
-const leave = () => VN.stopAuto();
+let Lec; const leave = () => { VN.stopAuto(); if (Lec) Lec.stop(); };
 
 // 첫 화면
 function title() {
   leave(); sess = null; mode('title'); $('#hud').hidden = true; scene('campus', true); face(''); Music.play('bgm_title'); picture('title');
   const total = Object.values(D.stat).reduce((a, s) => a + s[0] + s[1], 0), it = (id, ja, ko, off) => `<button id="${id}" ${off ? 'disabled' : ''}><small lang="ja">${ja}</small><b>${ko}</b></button>`;
   ui.innerHTML = `<div class="ttl"><h1 aria-label="D-1 도서관"><small lang="ja">恋する異常心理学</small><b>D-1</b><em>도서관</em><i lang="ja">ディーワンとしょかん</i></h1>
-  <nav>${D.run.on ? it('m-cont', 'つづきから', '이어하기') : ''}${it('m-new', 'はじめから', '처음부터')}${it('m-free', 'れんしゅう', '유형별 연습')}${it('m-wrong', 'まちがいノート', '오답 노트 ' + (D.wrong.length || ''), !D.wrong.length)}${it('m-song', 'おんがく', '캐릭터송')}${it('m-rec', 'きろく', '기록')}</nav></div>`;
+  <nav>${D.run.on ? it('m-cont', 'つづきから', '이어하기') : ''}${it('m-new', 'はじめから', '처음부터')}${it('m-lec', 'かていきょうし', '과외')}${it('m-free', 'れんしゅう', '유형별 연습')}${it('m-wrong', 'まちがいノート', '오답 노트 ' + (D.wrong.length || ''), !D.wrong.length)}${it('m-song', 'おんがく', '캐릭터송')}${it('m-rec', 'きろく', '기록')}</nav></div>`;
   if ($('#m-cont')) $('#m-cont').onclick = hub;
-  $('#m-new').onclick = start; $('#m-free').onclick = free; $('#m-wrong').onclick = wrongNote; $('#m-rec').onclick = record; $('#m-song').onclick = () => songs('shizuka');
+  $('#m-new').onclick = start; $('#m-lec').onclick = () => Lec.list(); $('#m-free').onclick = free; $('#m-wrong').onclick = wrongNote; $('#m-rec').onclick = record; $('#m-song').onclick = () => songs('shizuka');
 }
 // 노트 한 장. 연습, 오답, 기록이 여기에 적힌다
 function note(ja, ko, html, who) {
@@ -138,7 +138,8 @@ function judge(sure) {
   const line = ok ? '' : sure ? SURE_NO[w] : pick(NOL[w]), tb = ui.querySelector('.tb');
   VN.log.push({ who: w, text: v.ko + ' ' + line });
   tb.className = 'tb re'; tb.querySelector('.tx').innerHTML = `<div role="status"><p class="jv" lang="ja">${esc(v.ja)}</p><p class="stem">${esc(v.ko)} ${esc(line)}</p>${ex}</div>`;
-  tb.querySelector('.sys').innerHTML = `${sess.n === Infinity ? '<button id="b-stop">그만하기</button>' : ''}<button id="b-next">다음 문제 <i class="adv">${HEART}</i></button>`;
+  tb.querySelector('.sys').innerHTML = `${sess.n === Infinity ? '<button id="b-stop">그만하기</button>' : ''}${!ok && Lec.of(q.id) ? '<button id="b-lec">개념 듣기</button>' : ''}<button id="b-next">다음 문제 <i class="adv">${HEART}</i></button>`;
+  if ($('#b-lec')) $('#b-lec').onclick = () => { const s = sess; Lec.play(Lec.of(q.id), () => { sess = s; scene(CAST[s.who].bg); ask(); }); };
   $('#b-next').onclick = ask; if ($('#b-stop')) $('#b-stop').onclick = () => sess.end();
   const st = ui.querySelector('.stage'); $('#b-next').focus({ preventScroll: true }); st.scrollTop = 1e5;
 }
@@ -169,13 +170,13 @@ function wrongNote() {
   sess = null;
   if (!D.wrong.length) { note('まちがいノート', '오답 노트', '<p>남은 오답이 없다.</p><button class="rb" id="w-h">타이틀로</button>', 'rei'); $('#w-h').onclick = title; return; }
   const line = w => { const b = byId[w.id], f = w.fi != null && b && (w.type === 'mc' ? b.f[w.fi] : w.type === 'short' ? b.s[w.fi] : null); return w.type === 'mc' && f ? `<s>${esc(f[0])}</s><em>${esc(f[1])}</em>` : w.type === 'short' && f ? `<span>${esc(f[0])}</span><em>${esc(f[1][0])}</em>` : `<span>${TYPE[w.type]}에서 틀렸다</span>`; };
-  note('まちがいノート', '오답 노트', `<p>다시 풀어 맞히면 지워진다. 같은 내용이 다른 보기와 함께 나온다.</p><button class="rb" id="w-go">열 문제 다시 풀기</button><ul class="wr">${D.wrong.map(w => `<li class="${w.sure ? 'sure' : ''}"><b>${esc(nameOf(w.id) || w.id)}${w.sure ? '<small>확신했던 답</small>' : ''}</b>${line(w)}</li>`).join('')}</ul>`, 'rei');
-  $('#w-go').onclick = redo;
+  note('まちがいノート', '오답 노트', `<p>다시 풀어 맞히면 지워진다. 같은 내용이 다른 보기와 함께 나온다.</p><button class="rb" id="w-go">열 문제 다시 풀기</button><ul class="wr">${D.wrong.map(w => `<li class="${w.sure ? 'sure' : ''}"><b>${esc(nameOf(w.id) || w.id)}${w.sure ? '<small>확신했던 답</small>' : ''}</b>${line(w)}${Lec.of(w.id) ? `<button class="lk" data-l="${Lec.of(w.id)}">개념 듣기: ${esc(Lec.by[Lec.of(w.id)].ko)}</button>` : ''}</li>`).join('')}</ul>`, 'rei');
+  $('#w-go').onclick = redo; ui.querySelector('.wr').onclick = e => { const b = e.target.closest('.lk'); if (b) Lec.play(b.dataset.l, wrongNote); };
 }
 function record() {
   sess = null; const rows = Object.entries(CH).map(([c, n]) => { let a = 0, b = 0; const seen = new Set(), all = inCh(+c); for (const k in D.stat) { const id = k.split(':')[0]; if (byId[id] && byId[id].ch === +c) { a += D.stat[k][0]; b += D.stat[k][1]; seen.add(id); } } return `<li><b>${c}회 ${n}</b><span>주제 ${all.length}개 가운데 ${seen.size}개를 풀었다</span>${a + b ? `<i aria-label="정답률">${Math.round(100 * a / (a + b))}</i>` : ''}</li>`; }).join('');
   note('きろく', '기록', `<ul class="toc rec">${rows}</ul><h3>본 결말</h3><div class="ends">${Object.keys(CAST).map(w => { const good = D.ends[w + ':good']; return `<figure class="${good ? '' : 'no'}" ${good ? `style="background-image:url(${art('cg_' + w)})"` : ''}><figcaption>${CAST[w].name}<small>${['good', 'normal', 'low'].filter(k => D.ends[w + ':' + k]).map(k => ENDNAME[k]).join(', ') || '아직'}</small></figcaption></figure>`; }).join('')}</div><button class="rb sub" id="r-x">기록 지우기</button><h3>만든 재료</h3><p class="cr">그림, 음악, 목소리는 AI로 만들었다. 그림 Z-Image-Turbo, 음악 ACE-Step 1.5, 목소리 Built with Fish Audio. 등장인물과 학교는 지어낸 것이다.</p>`, 'shizuka');
-  $('#r-x').onclick = e => { if (e.target.dataset.y) { D = { run: fresh(), stat: {}, wrong: [], ends: {}, mute: D.mute, noVoice: D.noVoice }; save(); title(); } else { e.target.dataset.y = 1; e.target.textContent = '한 번 더 누르면 모두 지운다'; } };
+  $('#r-x').onclick = e => { if (e.target.dataset.y) { D = { run: fresh(), stat: {}, wrong: [], ends: {}, mute: D.mute, noVoice: D.noVoice, lopt: D.lopt }; save(); title(); } else { e.target.dataset.y = 1; e.target.textContent = '한 번 더 누르면 모두 지운다'; } };
 }
 // 캐릭터송
 function songs(w) {
@@ -200,6 +201,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape' && over.querySelector('.log,.pop')) { over.innerHTML = ''; return; }
   if (/INPUT|TEXTAREA/.test(e.target.tagName) || over.firstChild) return; const n = +e.key, b = n >= 1 && n <= 4 && ui.querySelectorAll('.opt')[n - 1]; if (b && !b.disabled) b.click();
 });
-window.__d1 = { songs, get q() { return q; }, get D() { return D; }, get sess() { return sess; }, title, hub };
+Lec = Lect({ get D() { return D; }, save, title, note: (a, b, c, d) => { sess = null; note(a, b, c, d); }, hud: (o, home) => VN.hud({ ...o, home, snd: sound }) });
+window.__d1 = { Lec, songs, get q() { return q; }, get D() { return D; }, get sess() { return sess; }, title, hub };
 title();
 }

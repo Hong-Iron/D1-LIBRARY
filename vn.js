@@ -8,7 +8,7 @@ const VN = (() => {
   const log = []; let curBg = '', auto = false, skip = false, timer = 0, typing = 0;
   const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.5 2 12 2 8a5 5 0 0 1 10-1.5A5 5 0 0 1 22 8c0 4-3 7.5-10 13z"/></svg>';
   $('#snow').innerHTML = Array.from({ length: 34 }, () => `<i style="left:${Math.random() * 100}%;animation-duration:${6 + Math.random() * 8}s;animation-delay:-${Math.random() * 12}s;scale:${.5 + Math.random()}"></i>`).join('');
-  function mode(m, who) { game.dataset.m = m; if (who) game.dataset.w = who; else delete game.dataset.w; }
+  function mode(m, who) { $('#bub').innerHTML = ''; game.dataset.m = m; if (who) game.dataset.w = who; else delete game.dataset.w; }
   function scene(b, snow) { if (b && b !== curBg) { curBg = b; bg.style.backgroundImage = `url(${art('bg_' + b)})`; } $('#snow').classList.toggle('on', !!snow);
     const t = { library: 'bgm_library', cafe: 'bgm_cafe', seminar: 'bgm_seminar', campus: 'bgm_midnight' }[b]; if (t) Music.play(t); }
   function picture(f) { curBg = ''; bg.style.backgroundImage = `url(${art(f)}),url(${art('bg_campus')})`; }
